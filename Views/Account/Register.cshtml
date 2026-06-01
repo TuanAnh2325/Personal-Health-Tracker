@@ -1,0 +1,86 @@
+@model PersonalHealthTracker.ViewModels.RegisterViewModel
+@{
+    ViewData["Title"] = "Đăng ký tài khoản";
+    Layout = "_Layout";
+}
+
+<div class="row justify-content-center align-items-center" style="min-height: 85vh;">
+    <div class="col-md-7">
+        <div class="card card-custom p-4 shadow">
+            <div class="text-center mb-4">
+                <i class="fa-solid fa-heart-pulse text-danger fs-1 mb-2 animate-bounce"></i>
+                <h3 class="fw-bold">Bắt đầu hành trình sức khỏe</h3>
+                <p class="text-muted">Tạo tài khoản và ghi lại chỉ số cơ thể của bạn</p>
+            </div>
+
+            <form asp-action="Register" method="post">
+                <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <h5 class="fw-bold text-primary mb-3"><i class="fa-solid fa-user me-2"></i>Thông tin cơ bản</h5>
+                        
+                        <div class="form-floating mb-3">
+                            <input asp-for="FullName" class="form-control" placeholder="Nguyễn Văn A" required />
+                            <label asp-for="FullName">Họ và tên</label>
+                            <span asp-validation-for="FullName" class="text-danger small"></span>
+                        </div>
+
+                        <div class="form-floating mb-3">
+                            <input asp-for="Email" class="form-control" placeholder="name@example.com" required />
+                            <label asp-for="Email">Địa chỉ Email</label>
+                            <span asp-validation-for="Email" class="text-danger small"></span>
+                        </div>
+
+                        <div class="form-floating mb-3">
+                            <input asp-for="Password" class="form-control" placeholder="Mật khẩu" required />
+                            <label asp-for="Password">Mật khẩu</label>
+                            <span asp-validation-for="Password" class="text-danger small"></span>
+                        </div>
+
+                        <div class="form-floating mb-3">
+                            <input asp-for="ConfirmPassword" class="form-control" placeholder="Nhập lại mật khẩu" required />
+                            <label asp-for="ConfirmPassword">Xác nhận mật khẩu</label>
+                            <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <h5 class="fw-bold text-primary mb-3"><i class="fa-solid fa-ruler-combined me-2"></i>Chỉ số cơ thể</h5>
+
+                        <div class="form-floating mb-3">
+                            <input asp-for="HeightCm" class="form-control" placeholder="170" required />
+                            <label asp-for="HeightCm">Chiều cao (cm)</label>
+                            <span asp-validation-for="HeightCm" class="text-danger small"></span>
+                        </div>
+
+                        <div class="form-floating mb-3">
+                            <input asp-for="WeightKg" class="form-control" placeholder="60" required />
+                            <label asp-for="WeightKg">Cân nặng (kg)</label>
+                            <span asp-validation-for="WeightKg" class="text-danger small"></span>
+                        </div>
+
+                        <div class="form-floating mb-3">
+                            <input asp-for="DateOfBirth" class="form-control" required />
+                            <label asp-for="DateOfBirth">Ngày sinh</label>
+                            <span asp-validation-for="DateOfBirth" class="text-danger small"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100 py-3 rounded-3 fw-bold shadow-sm mt-3">
+                    ĐĂNG KÝ NGAY <i class="fa-solid fa-user-plus ms-2"></i>
+                </button>
+            </form>
+
+            <div class="text-center mt-4">
+                <span class="text-muted">Đã có tài khoản?</span>
+                <a asp-action="Login" class="text-primary fw-bold text-decoration-none">Đăng nhập</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

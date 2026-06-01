@@ -1,0 +1,443 @@
+@model PersonalHealthTracker.ViewModels.DashboardViewModel
+@{
+    ViewData["Title"] = "Bảng điều khiển";
+    Layout = "_Layout";
+}
+
+<!-- Print styling for medical report -->
+<style>
+    @@media print {
+        body {
+            background-color: white !important;
+            color: black !important;
+            font-size: 12pt;
+        }
+        .sidebar, .navbar-custom, footer, button, .btn, #chartMetricSelect, .no-print {
+            display: none !important;
+        }
+        .main-content {
+            margin-left: 0 !important;
+            padding: 0 !important;
+        }
+        .card-custom {
+            box-shadow: none !important;
+            border: 1px solid #ddd !important;
+            page-break-inside: avoid;
+        }
+    }
+</style>
+
+<!-- Action Header -->
+<div class="d-flex justify-content-between align-items-center mb-4 no-print">
+    <h3 class="fw-bold m-0 text-primary"><i class="fa-solid fa-chart-pie me-2"></i> Bảng điều khiển sức khỏe</h3>
+    <div class="d-flex gap-2">
+        <button onclick="window.print()" class="btn btn-outline-secondary py-2 px-3 rounded-3 fw-semibold">
+            <i class="fa-solid fa-print me-1"></i> In báo cáo
+        </button>
+        <a asp-controller="HealthLog" asp-action="ExportPdf" class="btn btn-primary py-2 px-3 rounded-3 fw-semibold shadow-sm">
+            <i class="fa-solid fa-file-pdf me-1"></i> Xuất Báo Cáo (PDF)
+        </a>
+    </div>
+</div>
+
+<!-- Header overview cards (Streak & BMI) -->
+<div class="row g-4 mb-4">
+    <!-- Streak flame card -->
+    <div class="col-md-4 col-lg-3">
+        <div class="card card-custom p-4 text-center h-100 bg-gradient border-0 text-white" style="background: linear-gradient(135deg, #FF416C 0%, #FF4B2B 100%) !important;">
+            <i class="fa-solid fa-fire fs-1 mb-2 animate-bounce text-white"></i>
+            <h4 class="fw-bold mb-1 text-white">Kỷ lục của bạn</h4>
+            <h1 class="fw-extrabold display-4 mb-0 text-white">@Model.StreakDays</h1>
+            <div class="small opacity-75 mt-1 text-white">ngày ghi nhật ký liên tiếp</div>
+        </div>
+    </div>
+
+    <!-- BMI overview -->
+    <div class="col-md-8 col-lg-9">
+        <div class="card card-custom p-4 h-100 shadow-sm">
+            <div class="row align-items-center h-100">
+                <div class="col-md-6 border-end border-light">
+                    <h5 class="fw-bold text-secondary mb-3"><i class="fa-solid fa-weight-scale me-2"></i> Trạng thái cơ thể (BMI)</h5>
+                    <div class="d-flex align-items-baseline mb-2">
+                        <h1 class="fw-extrabold display-5 mb-0 text-primary">@Model.Bmi</h1>
+                        <span class="badge @(Model.BmiCategory == "Bình thường" ? "bg-success" : (Model.BmiCategory == "Thiếu cân" ? "bg-warning" : "bg-danger")) ms-3 px-3 py-2 rounded-pill fs-6">
+                            @Model.BmiCategory
+                        </span>
+                    </div>
+                    <div class="text-muted small">
+                        Chiều cao: <strong>@Model.Height cm</strong> | Cân nặng hiện tại: <strong>@Model.CurrentWeight kg</strong> (Mục tiêu: @Model.TargetWeightKg kg)
+                    </div>
+                </div>
+                <div class="col-md-6 ps-md-4 mt-3 mt-md-0">
+                    <h6 class="fw-bold text-secondary"><i class="fa-solid fa-lightbulb text-warning me-1"></i> Đánh giá từ Trợ Lý AI:</h6>
+                    <p class="text-muted small mb-0 lh-base">
+                        @if (Model.Bmi < 18.5) {
+                            <span>Cơ thể bạn đang ở trạng thái thiếu cân. Cần lập kế hoạch tăng cân thông qua mục tiêu nạp calo sạch và rèn luyện cơ bắp.</span>
+                        } else if (Model.Bmi < 24.9) {
+                            <span>Cơ thể bạn ở trạng thái vô cùng cân đối và khỏe mạnh. Hãy duy trì chế độ sinh hoạt lý tưởng này nhé!</span>
+                        } else {
+                            <span>Chỉ số cơ thể cảnh báo dư thừa mỡ. Khuyên bạn nên áp dụng thâm hụt calo, nâng mục tiêu số bước chân và uống đủ nước lọc.</span>
+                        }
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Daily Progress Cards with goals progress bar -->
+<div class="row g-4 mb-4">
+    <!-- Calories -->
+    <div class="col-md-3">
+        <div class="card card-custom p-3 h-100 border-start border-danger border-4">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="text-danger small fw-semibold"><i class="fa-solid fa-fire me-1"></i> Calo hôm nay</span>
+                <span class="text-muted small">Mục tiêu: @Model.TargetCalories</span>
+            </div>
+            <h3 class="fw-bold text-danger mb-2">
+                @Model.TodayCalories <span class="fs-6 text-muted">kcal</span>
+            </h3>
+            @{
+                var calPercent = Model.TargetCalories > 0 ? (Model.TodayCalories * 100 / Model.TargetCalories) : 0;
+                calPercent = calPercent > 100 ? 100 : calPercent;
+            }
+            <div class="progress" style="height: 8px;">
+                <div class="progress-bar bg-danger" role="progressbar" style="width: @calPercent%"></div>
+            </div>
+            <div class="d-flex justify-content-between small text-muted mt-1">
+                <span>Tiến trình</span>
+                <span>@calPercent%</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Steps -->
+    <div class="col-md-3">
+        <div class="card card-custom p-3 h-100 border-start border-success border-4">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="text-success small fw-semibold"><i class="fa-solid fa-shoe-prints me-1"></i> Bước chân hôm nay</span>
+                <span class="text-muted small">Mục tiêu: @Model.TargetSteps</span>
+            </div>
+            <h3 class="fw-bold text-success mb-2">
+                @Model.TodaySteps.ToString("N0") <span class="fs-6 text-muted">bước</span>
+            </h3>
+            @{
+                var stepsPercent = Model.TargetSteps > 0 ? (Model.TodaySteps * 100 / Model.TargetSteps) : 0;
+                stepsPercent = stepsPercent > 100 ? 100 : stepsPercent;
+            }
+            <div class="progress" style="height: 8px;">
+                <div class="progress-bar bg-success" role="progressbar" style="width: @stepsPercent%"></div>
+            </div>
+            <div class="d-flex justify-content-between small text-muted mt-1">
+                <span>Tiến trình</span>
+                <span>@stepsPercent%</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sleep -->
+    <div class="col-md-3">
+        <div class="card card-custom p-3 h-100 border-start border-info border-4">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="text-info small fw-semibold"><i class="fa-solid fa-moon me-1"></i> Giấc ngủ hôm nay</span>
+                <span class="text-muted small">Mục tiêu: @Model.TargetSleepHours h</span>
+            </div>
+            <h3 class="fw-bold text-info mb-2">
+                @Model.TodaySleep <span class="fs-6 text-muted">giờ</span>
+            </h3>
+            @{
+                var sleepPercent = Model.TargetSleepHours > 0 ? (int)(Model.TodaySleep * 100 / Model.TargetSleepHours) : 0;
+                sleepPercent = sleepPercent > 100 ? 100 : sleepPercent;
+            }
+            <div class="progress" style="height: 8px;">
+                <div class="progress-bar bg-info" role="progressbar" style="width: @sleepPercent%"></div>
+            </div>
+            <div class="d-flex justify-content-between small text-muted mt-1">
+                <span>Tiến trình</span>
+                <span>@sleepPercent%</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Water -->
+    <div class="col-md-3">
+        <div class="card card-custom p-3 h-100 border-start border-primary border-4">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="text-primary small fw-semibold"><i class="fa-solid fa-glass-water me-1"></i> Nước uống hôm nay</span>
+                <span class="text-muted small">Mục tiêu: @Model.TargetWaterIntakeMl ml</span>
+            </div>
+            <h3 class="fw-bold text-primary mb-2">
+                @Model.TodayWater <span class="fs-6 text-muted">ml</span>
+            </h3>
+            @{
+                var waterPercent = Model.TargetWaterIntakeMl > 0 ? (Model.TodayWater * 100 / Model.TargetWaterIntakeMl) : 0;
+                waterPercent = waterPercent > 100 ? 100 : waterPercent;
+            }
+            <div class="progress" style="height: 8px;">
+                <div class="progress-bar bg-primary" role="progressbar" style="width: @waterPercent%"></div>
+            </div>
+            <div class="d-flex justify-content-between small text-muted mt-1">
+                <span>Tiến trình</span>
+                <span>@waterPercent%</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- AI Health Warnings / Insights & Medical Reminders -->
+<div class="row g-4 mb-4">
+    <!-- Warnings & Insights -->
+    <div class="col-md-7 col-lg-8">
+        <div class="card card-custom p-4 h-100 shadow-sm">
+            <h5 class="fw-bold text-primary mb-3"><i class="fa-solid fa-brain me-2"></i> Lời khuyên & Cảnh báo Sức khỏe hằng ngày</h5>
+            <div class="d-flex flex-column gap-3">
+                @foreach (var alert in Model.HealthInsights)
+                {
+                    <div class="d-flex p-3 rounded-3 @(alert.Contains("Cảnh báo") ? "bg-danger-subtle text-danger-emphasis border border-danger-subtle" : "bg-light text-dark border")">
+                        <div class="me-3 fs-4">
+                            @if (alert.Contains("Cảnh báo")) {
+                                <i class="fa-solid fa-circle-exclamation text-danger"></i>
+                            } else if (alert.Contains("Chúc mừng") || alert.Contains("Tuyệt vời")) {
+                                <i class="fa-solid fa-circle-check text-success"></i>
+                            } else {
+                                <i class="fa-solid fa-circle-info text-primary"></i>
+                            }
+                        </div>
+                        <div class="small lh-base fw-medium">@alert</div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Medical & Medications Schedule -->
+    <div class="col-md-5 col-lg-4">
+        <div class="card card-custom p-4 h-100 shadow-sm border-start border-warning border-4">
+            <h5 class="fw-bold text-warning mb-3"><i class="fa-solid fa-notes-medical me-2"></i> Nhắc nhở Y tế & Thuốc</h5>
+            
+            <div class="mb-3">
+                <h6 class="fw-bold text-secondary small mb-1">Tiền sử bệnh nền / Dị ứng:</h6>
+                @if (string.IsNullOrWhiteSpace(Model.MedicalConditions))
+                {
+                    <div class="alert alert-light p-2 small border mb-0">Không ghi nhận bệnh nền hay dị ứng.</div>
+                }
+                else
+                {
+                    <div class="alert alert-warning-subtle p-2 small border mb-0 text-dark">@Model.MedicalConditions</div>
+                }
+            </div>
+
+            <div>
+                <h6 class="fw-bold text-secondary small mb-1">Lịch trình uống thuốc:</h6>
+                @if (string.IsNullOrWhiteSpace(Model.MedicationsSchedule))
+                {
+                    <div class="alert alert-light p-2 small border mb-0">Không có lịch uống thuốc.</div>
+                }
+                else
+                {
+                    <div class="alert bg-light p-2 small border mb-0 font-monospace text-dark" style="white-space: pre-line;">@Model.MedicationsSchedule</div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts & Gamification Badges -->
+<div class="row g-4 mb-4">
+    <!-- Chart -->
+    <div class="col-lg-8">
+        <div class="card card-custom p-4 h-100 shadow-sm">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold m-0 text-primary"><i class="fa-solid fa-chart-line me-2"></i> Xu hướng sức khỏe 7 ngày qua</h5>
+                <select class="form-select form-select-sm no-print" style="width: auto;" id="chartMetricSelect">
+                    <option value="calories">Calo nạp vào</option>
+                    <option value="steps">Số bước chân</option>
+                    <option value="sleep">Thời gian ngủ</option>
+                    <option value="water">Nước uống</option>
+                    <option value="heartRate">Nhịp tim</option>
+                </select>
+            </div>
+            <div style="position: relative; height: 350px;">
+                <canvas id="healthTrendChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Gamification Achievements (Badges) -->
+    <div class="col-lg-4">
+        <div class="card card-custom p-4 h-100 shadow-sm">
+            <h5 class="fw-bold text-primary mb-3"><i class="fa-solid fa-award me-2"></i> Huy hiệu sức khỏe đạt được</h5>
+            @if (!Model.Badges.Any())
+            {
+                <div class="text-center py-5 text-muted">
+                    <i class="fa-solid fa-lock fs-1 mb-2 text-secondary"></i>
+                    <div class="small fw-semibold">Chưa mở khóa huy hiệu nào</div>
+                    <div class="small text-muted mt-1">Duy trì ghi nhật ký và hoàn thành các mục tiêu hằng ngày để mở khóa.</div>
+                </div>
+            }
+            else
+            {
+                <div class="row g-3">
+                    @foreach (var badge in Model.Badges)
+                    {
+                        <div class="col-6 text-center">
+                            <div class="card p-3 border rounded-3 bg-light h-100 shadow-sm" style="transition: transform 0.2s;">
+                                <div class="rounded-circle @badge.ColorClass d-flex align-items-center justify-content-center mx-auto mb-2 text-white" style="width: 50px; height: 50px;">
+                                    <i class="@badge.Icon fs-4"></i>
+                                </div>
+                                <h6 class="fw-bold small mb-1">@badge.Name</h6>
+                                <p class="text-muted small mb-0 lh-sm" style="font-size: 0.75rem;">@badge.Description</p>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Recent Logs -->
+<div class="card card-custom p-4 shadow-sm mb-4">
+    <h5 class="fw-bold text-primary mb-3"><i class="fa-solid fa-clock-rotate-left me-2"></i> Hoạt động ghi nhận gần đây</h5>
+    @if (!Model.RecentLogs.Any())
+    {
+        <div class="text-center py-4 text-muted">Chưa có nhật ký nào được ghi nhận gần đây.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Ngày ghi</th>
+                        <th>Cân nặng (kg)</th>
+                        <th>Calo (kcal)</th>
+                        <th>Bước chân</th>
+                        <th>Giấc ngủ (giờ)</th>
+                        <th>Nước uống (ml)</th>
+                        <th>Nhịp tim (bpm)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var log in Model.RecentLogs.Take(5))
+                    {
+                        <tr>
+                            <td class="fw-bold text-primary">@log.LogDate.ToString("dd/MM/yyyy")</td>
+                            <td>@log.WeightKg kg</td>
+                            <td><span class="badge bg-danger-subtle text-danger border p-2">@log.Calories kcal</span></td>
+                            <td><span class="badge bg-success-subtle text-success border p-2">@log.Steps.ToString("N0") bước</span></td>
+                            <td><span class="badge bg-info-subtle text-info border p-2">@log.SleepHours h</span></td>
+                            <td><span class="badge bg-primary-subtle text-primary border p-2">@log.WaterIntakeMl ml</span></td>
+                            <td><span class="badge bg-warning-subtle text-warning border p-2">@log.HeartRateBpm bpm</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            // Load chart data safely from MVC model
+            const labels = @Html.Raw(Json.Serialize(Model.ChartLabels));
+            const caloriesData = @Html.Raw(Json.Serialize(Model.ChartCalories));
+            const stepsData = @Html.Raw(Json.Serialize(Model.ChartSteps));
+            const sleepData = @Html.Raw(Json.Serialize(Model.ChartSleep));
+            const waterData = @Html.Raw(Json.Serialize(Model.ChartWater));
+            const heartRateData = @Html.Raw(Json.Serialize(Model.ChartHeartRate));
+
+            const ctx = document.getElementById('healthTrendChart').getContext('2d');
+            
+            // Initial dataset configurations
+            const datasets = {
+                calories: {
+                    label: 'Calo hấp thụ (kcal)',
+                    data: caloriesData,
+                    borderColor: 'rgb(220, 53, 69)',
+                    backgroundColor: 'rgba(220, 53, 69, 0.1)',
+                    fill: true,
+                    tension: 0.3
+                },
+                steps: {
+                    label: 'Bước chân (bước)',
+                    data: stepsData,
+                    borderColor: 'rgb(40, 167, 69)',
+                    backgroundColor: 'rgba(40, 167, 69, 0.1)',
+                    fill: true,
+                    tension: 0.3
+                },
+                sleep: {
+                    label: 'Thời gian ngủ (giờ)',
+                    data: sleepData,
+                    borderColor: 'rgb(23, 162, 184)',
+                    backgroundColor: 'rgba(23, 162, 184, 0.1)',
+                    fill: true,
+                    tension: 0.3
+                },
+                water: {
+                    label: 'Nước uống (ml)',
+                    data: waterData,
+                    borderColor: 'rgb(0, 123, 255)',
+                    backgroundColor: 'rgba(0, 123, 255, 0.1)',
+                    fill: true,
+                    tension: 0.3
+                },
+                heartRate: {
+                    label: 'Nhịp tim (bpm)',
+                    data: heartRateData,
+                    borderColor: 'rgb(255, 193, 7)',
+                    backgroundColor: 'rgba(255, 193, 7, 0.1)',
+                    fill: true,
+                    tension: 0.3
+                }
+            };
+
+            // Instantiate Chart.js
+            let healthChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels.length > 0 ? labels : ['Chưa có dữ liệu'],
+                    datasets: [datasets.calories] // Default selection
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: {
+                                font: {
+                                    family: 'Plus Jakarta Sans',
+                                    weight: '600'
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: '#eef2f3'
+                            }
+                        },
+                        x: {
+                            grid: {
+                                display: false
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Handle metric changes
+            document.getElementById('chartMetricSelect').addEventListener('change', function () {
+                const selectedMetric = this.value;
+                healthChart.data.datasets = [datasets[selectedMetric]];
+                healthChart.update();
+            });
+        });
+    </script>
+}

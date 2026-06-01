@@ -1,0 +1,154 @@
+@model PersonalHealthTracker.ViewModels.ProfileViewModel
+@{
+    ViewData["Title"] = "Hồ sơ cá nhân";
+    Layout = "_Layout";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-10 col-lg-8">
+        @if (TempData["SuccessMessage"] != null)
+        {
+            <div class="alert alert-success alert-dismissible fade show shadow-sm rounded-3 mb-4" role="alert">
+                <i class="fa-solid fa-circle-check me-2"></i> @TempData["SuccessMessage"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        }
+
+        <div class="card card-custom p-4 shadow-sm">
+            <div class="d-flex align-items-center mb-3">
+                <i class="fa-solid fa-user-gear text-primary fs-3 me-3"></i>
+                <h4 class="fw-bold m-0 text-primary">Cập nhật hồ sơ & Thiết lập sức khỏe</h4>
+            </div>
+            <p class="text-muted">Cập nhật chỉ số cơ thể, thiết lập mục tiêu hằng ngày và thông tin bệnh nền/uống thuốc để trợ lý AI theo dõi hiệu quả.</p>
+            <hr class="mb-4">
+
+            <form asp-action="Index" method="post">
+                <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+
+                <!-- Section 1: Thông tin cơ bản -->
+                <div class="mb-4">
+                    <h5 class="fw-bold text-secondary mb-3"><i class="fa-solid fa-user me-2"></i> 1. Thông tin cơ bản</h5>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="FullName" class="form-label fw-semibold">Họ và tên</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="fa-solid fa-user"></i></span>
+                                <input asp-for="FullName" class="form-control py-2" required />
+                            </div>
+                            <span asp-validation-for="FullName" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="DateOfBirth" class="form-label fw-semibold">Ngày sinh</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="fa-solid fa-cake-candles"></i></span>
+                                <input asp-for="DateOfBirth" class="form-control py-2" type="date" required />
+                            </div>
+                            <span asp-validation-for="DateOfBirth" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="HeightCm" class="form-label fw-semibold">Chiều cao (cm)</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="fa-solid fa-ruler-vertical"></i></span>
+                                <input asp-for="HeightCm" class="form-control py-2" required />
+                            </div>
+                            <span asp-validation-for="HeightCm" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="WeightKg" class="form-label fw-semibold">Cân nặng hiện tại (kg)</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="fa-solid fa-weight-scale"></i></span>
+                                <input asp-for="WeightKg" class="form-control py-2" required />
+                            </div>
+                            <span asp-validation-for="WeightKg" class="text-danger small"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 2: Mục tiêu hằng ngày -->
+                <div class="mb-4">
+                    <h5 class="fw-bold text-secondary mb-3"><i class="fa-solid fa-bullseye me-2"></i> 2. Mục tiêu sức khỏe hằng ngày</h5>
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label asp-for="TargetCalories" class="form-label fw-semibold">Mục tiêu Calo (kcal)</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="fa-solid fa-fire text-danger"></i></span>
+                                <input asp-for="TargetCalories" class="form-control py-2" type="number" required />
+                            </div>
+                            <span asp-validation-for="TargetCalories" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-4 mb-3">
+                            <label asp-for="TargetSteps" class="form-label fw-semibold">Mục tiêu Bước chân</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="fa-solid fa-shoe-prints text-success"></i></span>
+                                <input asp-for="TargetSteps" class="form-control py-2" type="number" required />
+                            </div>
+                            <span asp-validation-for="TargetSteps" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-4 mb-3">
+                            <label asp-for="TargetSleepHours" class="form-label fw-semibold">Mục tiêu Giấc ngủ (giờ)</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="fa-solid fa-moon text-info"></i></span>
+                                <input asp-for="TargetSleepHours" class="form-control py-2" type="number" step="0.5" required />
+                            </div>
+                            <span asp-validation-for="TargetSleepHours" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="TargetWaterIntakeMl" class="form-label fw-semibold">Mục tiêu Nước uống (ml)</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="fa-solid fa-glass-water text-primary"></i></span>
+                                <input asp-for="TargetWaterIntakeMl" class="form-control py-2" type="number" required />
+                            </div>
+                            <span asp-validation-for="TargetWaterIntakeMl" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="TargetWeightKg" class="form-label fw-semibold">Cân nặng mục tiêu (kg)</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="fa-solid fa-weight-scale text-warning"></i></span>
+                                <input asp-for="TargetWeightKg" class="form-control py-2" type="number" step="0.1" required />
+                            </div>
+                            <span asp-validation-for="TargetWeightKg" class="text-danger small"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 3: Bệnh nền & Uống thuốc -->
+                <div class="mb-4">
+                    <h5 class="fw-bold text-secondary mb-3"><i class="fa-solid fa-prescription-bottle-medical me-2"></i> 3. Y tế & Nhắc nhở uống thuốc</h5>
+                    <div class="mb-3">
+                        <label asp-for="MedicalConditions" class="form-label fw-semibold">Tiền sử bệnh nền / Dị ứng</label>
+                        <textarea asp-for="MedicalConditions" class="form-control" rows="2" placeholder="Cao huyết áp, dị ứng đậu phộng, hen suyễn... (Nếu không có, hãy để trống)"></textarea>
+                        <span asp-validation-for="MedicalConditions" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="MedicationsSchedule" class="form-label fw-semibold">Lịch trình uống thuốc hằng ngày</label>
+                        <textarea asp-for="MedicationsSchedule" class="form-control" rows="2" placeholder="Amlodipine 5mg: 1 viên vào lúc 8:00 sáng. (Nếu không có, hãy để trống)"></textarea>
+                        <span asp-validation-for="MedicationsSchedule" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <hr class="mb-4">
+
+                <div class="d-flex justify-content-between">
+                    <a asp-controller="Dashboard" asp-action="Index" class="btn btn-light py-2 px-4 rounded-3 fw-semibold"><i class="fa-solid fa-arrow-left me-2"></i> Quay lại</a>
+                    <button type="submit" class="btn btn-primary py-2 px-4 rounded-3 fw-semibold shadow-sm">Lưu thay đổi <i class="fa-solid fa-floppy-disk ms-2"></i></button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}
